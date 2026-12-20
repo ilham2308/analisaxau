@@ -8,23 +8,46 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   
-  /* Top Bar persis seperti gambar contoh */
-  header { background: #ffffff; border-bottom: 1px solid #e0e3eb; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  /* Top Bar */
+  header { background: #ffffff; border-bottom: 1px solid #e0e3eb; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; z-index: 10; }
   .left-info { display: flex; flex-direction: column; gap: 2px; }
   .pair-row { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #131722; }
   .clock { font-size: 11px; color: #787b86; font-weight: 600; }
   .status-badge { display: inline-flex; align-items: center; gap: 4px; background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; width: fit-content; }
   
-  /* Tombol Navigasi Kanan */
+  /* Tombol Navigasi */
   .nav-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .nav-btns button { border: 1px solid #e0e3eb; background: #f8fafc; color: #131722; font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s; }
   .nav-btns button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
   
-  /* Area Chart & Panel Bawah */
-  #tv_chart { flex: 1; width: 100%; }
-  #infoDrawer { background: #f8fafc; border-top: 1px solid #e0e3eb; padding: 10px 14px; font-size: 11px; color: #334155; display: none; max-height: 38vh; overflow-y: auto; line-height: 1.5; }
+  /* Area Chart Utama */
+  .chart-wrapper { flex: 1; position: relative; width: 100%; height: 100%; }
+  #tv_chart { width: 100%; height: 100%; }
+
+  /* Panel Alasan Mengambang (Lebih Tinggi dari Bawah Layar HP) */
+  #infoDrawer {
+    position: absolute;
+    bottom: 65px; /* Naik lebih tinggi agar tidak mepet navigasi HP */
+    left: 12px;
+    right: 12px;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(8px);
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 11.5px;
+    color: #1e293b;
+    display: none;
+    max-height: 45vh;
+    overflow-y: auto;
+    line-height: 1.5;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    z-index: 30;
+  }
   #infoDrawer.show { display: block; }
-  .box-rule { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
+  .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  .close-btn { background: #f1f5f9; border: none; color: #475569; font-weight: bold; font-size: 12px; padding: 2px 8px; border-radius: 4px; cursor: pointer; }
+  .box-rule { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -35,33 +58,35 @@
       <span>XAU/USD</span>
       <span class="clock" id="jamLive">00:00:00</span>
     </div>
-    <div class="status-badge">⏸ Live Chart WIB</div>
+    <div class="status-badge">● Live Chart WIB</div>
   </div>
   <div class="nav-btns">
     <button id="btnM5" onclick="gantiTF('5', this)">M5</button>
     <button id="btnM15" class="active" onclick="gantiTF('15', this)">M15</button>
-    <button onclick="togglePanel('pola', this)">Pola</button>
-    <button onclick="togglePanel('bos', this)">BOS</button>
-    <button onclick="togglePanel('news', this)">News</button>
+    <button onclick="togglePanel('pola')">Pola</button>
+    <button onclick="togglePanel('bos')">BOS</button>
+    <button onclick="togglePanel('news')">News</button>
   </div>
 </header>
 
-<div id="tv_chart"></div>
-
-<!-- Panel Informasi Interaktif di Bawah Chart -->
-<div id="infoDrawer"></div>
+<div class="chart-wrapper">
+  <div id="tv_chart"></div>
+  <!-- Panel Informasi Mengambang -->
+  <div id="infoDrawer"></div>
+</div>
 
 <script>
-  let currentTF = '15';
   let activePanel = null;
 
   // Update Jam Real-Time WIB
-  setInterval(() => {
+  function updateJam() {
     const now = new Date();
     document.getElementById('jamLive').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
-  }, 1000);
+  }
+  setInterval(updateJam, 1000);
+  updateJam();
 
-  // Muat Chart TradingView (Tema Terang seperti gambar contoh + Donchian Channel untuk batas Swing High/Low BOS)
+  // Muat Chart TradingView dengan URL Script yang Valid
   function renderChart(interval) {
     document.getElementById('tv_chart').innerHTML = '';
     const loadTV = () => {
@@ -96,45 +121,56 @@
   }
 
   function gantiTF(tf, btn) {
-    currentTF = tf;
     document.querySelectorAll('.nav-btns button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById('infoDrawer').classList.remove('show');
-    activePanel = null;
+    tutupPanel();
     renderChart(tf);
   }
 
-  function togglePanel(tipe, btn) {
+  function tutupPanel() {
+    document.getElementById('infoDrawer').classList.remove('show');
+    activePanel = null;
+  }
+
+  function togglePanel(tipe) {
     const drawer = document.getElementById('infoDrawer');
     if (activePanel === tipe) {
-      drawer.classList.remove('show');
-      activePanel = null;
+      tutupPanel();
       return;
     }
     activePanel = tipe;
 
     if (tipe === 'bos') {
       drawer.innerHTML = `
-        <strong style="color:#2962ff; font-size:12px;">Cara Membaca BOS Otomatis dari Garis Donchian di Chart:</strong>
+        <div class="drawer-header">
+          <strong style="color:#2962ff; font-size:12px;">Deteksi & Alasan BOS (Donchian Channel)</strong>
+          <button class="close-btn" onclick="tutupPanel()">✕</button>
+        </div>
         <div class="box-rule">
-          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle M15 ditutup (close) menembus garis atas tersebut</b>. Alasan: Buyer berhasil mematahkan puncak harga sebelumnya.</p>
-          <p style="margin-top:4px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle M15 ditutup (close) menembus garis bawah tersebut</b>. Alasan: Seller berhasil mematahkan lembah harga sebelumnya.</p>
+          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle ditutup (close) menembus garis atas</b>. <i>Alasan:</i> Buyer berhasil mematahkan puncak harga sebelumnya.</p>
+          <p style="margin-top:6px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle ditutup (close) menembus garis bawah</b>. <i>Alasan:</i> Seller berhasil mematahkan lembah harga sebelumnya.</p>
         </div>
       `;
     } else if (tipe === 'pola') {
       drawer.innerHTML = `
-        <strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS:</strong>
+        <div class="drawer-header">
+          <strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong>
+          <button class="close-btn" onclick="tutupPanel()">✕</button>
+        </div>
         <div class="box-rule">
-          <p>• <b>Pullback + Bullish Engulfing:</b> Tunggu harga turun menguji garis tengah (Basis) setelah BOS Bullish, lalu entry saat muncul candle hijau besar menelan candle merah.</p>
-          <p>• <b>Pullback + Bearish Engulfing:</b> Tunggu harga naik menguji garis tengah setelah BOS Bearish, lalu entry saat muncul candle merah besar menelan candle hijau.</p>
+          <p>• <b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis tengah setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</p>
+          <p style="margin-top:4px;">• <b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis tengah setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</p>
         </div>
       `;
     } else if (tipe === 'news') {
       drawer.innerHTML = `
-        <strong style="color:#ea580c; font-size:12px;">Jadwal Rawan Volatilitas Tinggi XAU/USD (WIB):</strong>
+        <div class="drawer-header">
+          <strong style="color:#ea580c; font-size:12px;">Jam Rawan False Break XAU/USD (WIB)</strong>
+          <button class="close-btn" onclick="tutupPanel()">✕</button>
+        </div>
         <div class="box-rule">
-          <p>• <b>14:00 – 15:30 WIB:</b> Pembukaan Sesi London (sering terjadi False Break / sweep sebelum BOS asli).</p>
-          <p>• <b>19:30 – 21:30 WIB:</b> Pembukaan Sesi New York & Rilis Data Ekonomi AS (NFP, CPI, FOMC).</p>
+          <p>• <b>14:00 – 15:30 WIB:</b> Pembukaan Sesi London (waspada sweep sumbu panjang sebelum BOS valid).</p>
+          <p style="margin-top:4px;">• <b>19:30 – 21:30 WIB:</b> Pembukaan Sesi New York & rilis berita ekonomi AS.</p>
         </div>
       `;
     }
