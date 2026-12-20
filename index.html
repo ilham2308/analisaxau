@@ -3,92 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAU/USD Pro Chart Terminal</title>
+<title>XAU/USD M15 - Auto BOS & Alasan</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
-  body { background: #090d16; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  header { background: #111827; border-bottom: 1px solid #1e293b; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .badge { background: #f59e0b; color: #000; font-weight: 900; padding: 4px 8px; border-radius: 6px; font-size: 12px; }
-  .stats { display: flex; gap: 20px; font-size: 13px; }
-  .stat-item span { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-  .controls { display: flex; gap: 8px; }
-  button { border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.2s; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header { background: #131722; border-bottom: 1px solid #2a2e39; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .badge { background: #f59e0b; color: #000; padding: 3px 7px; border-radius: 4px; font-size: 11px; font-weight: 800; }
+  .btns { display: flex; gap: 6px; }
+  button { border: none; padding: 7px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .btn-edit { background: #2962ff; color: #fff; }
   .btn-live { background: #10b981; color: #fff; }
   .btn-stop { background: #ef4444; color: #fff; }
-  .btn-reset { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  #editorPanel { background: #161b26; border-bottom: 1px solid #2a2e39; padding: 12px 16px; display: none; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; }
+  #editorPanel.open { display: flex; }
+  input[type="number"] { background: #0b0e14; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 5px; width: 70px; font-weight: bold; }
   .workspace { display: flex; flex: 1; overflow: hidden; }
-  .chart-area { flex: 1; position: relative; background: #0b101b; }
+  .chart-wrap { flex: 1; position: relative; }
   canvas { display: block; width: 100%; height: 100%; }
-  .sidebar { width: 290px; background: #111827; border-left: 1px solid #1e293b; padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
-  .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; }
-  .card h3 { font-size: 11px; text-transform: uppercase; color: #f59e0b; margin-bottom: 10px; letter-spacing: 0.5px; }
-  .log-list { font-size: 11px; line-height: 1.6; max-height: 220px; overflow-y: auto; }
-  .legend { font-size: 11px; color: #94a3b8; line-height: 1.7; }
-  @media (max-width: 768px) { .workspace { flex-direction: column; } .sidebar { width: 100%; height: 220px; border-left: none; border-top: 1px solid #1e293b; } }
+  .panel-alasan { width: 300px; background: #131722; border-left: 1px solid #2a2e39; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .item-alasan { background: #0b0e14; border-left: 3px solid #10b981; padding: 10px; border-radius: 6px; font-size: 11px; line-height: 1.5; }
+  .item-alasan.bear { border-left-color: #ef4444; }
+  @media (max-width: 768px) { .workspace { flex-direction: column; } .panel-alasan { width: 100%; height: 190px; border-left: none; border-top: 1px solid #2a2e39; } }
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <div class="badge">XAU/USD</div>
-    <div>
-      <strong style="font-size:15px;">GOLD SPOT • M15</strong>
-      <div style="font-size:11px; color:#64748b;">Native Candlestick & Auto S/R Engine</div>
-    </div>
+    <span class="badge">XAU/USD</span>
+    <span>M15 Structure Lab</span>
   </div>
-  <div class="stats">
-    <div class="stat-item"><span>Harga Live</span><strong id="hargaTxt" style="color:#fff;">$3655.00</strong></div>
-    <div class="stat-item"><span>Resistance</span><strong id="resTxt" style="color:#f43f5e;">$0.00</strong></div>
-    <div class="stat-item"><span>Support</span><strong id="supTxt" style="color:#10b981;">$0.00</strong></div>
-  </div>
-  <div class="controls">
-    <button id="btnToggle" class="btn-live" onclick="toggleLive()">▶ Jalankan Live</button>
-    <button class="btn-reset" onclick="initData()">Reset</button>
+  <div class="btns">
+    <button class="btn-edit" onclick="toggleEditor()">⚙ Parameter BOS</button>
+    <button id="btnLive" class="btn-live" onclick="toggleLive()">▶ Live Candle</button>
   </div>
 </header>
 
+<!-- Panel Parameter Atas (Langsung Terhubung ke Chart Bawahnya) -->
+<div id="editorPanel">
+  <label>Periode Swing (M15): <input type="number" id="swingLen" value="6" min="3" max="20"></label>
+  <button class="btn-live" onclick="terapkanKeChart()">✓ Terapkan ke Chart Bawah</button>
+  <button style="background:#334155; color:#fff;" onclick="resetData()">Data Baru</button>
+</div>
+
 <div class="workspace">
-  <div class="chart-area">
-    <canvas id="chartCanvas"></canvas>
-  </div>
-  <div class="sidebar">
-    <div class="card">
-      <h3>Log Deteksi Pola M15</h3>
-      <div id="logBox" class="log-list">Memuat sinyal...</div>
-    </div>
-    <div class="card legend">
-      <h3>Panduan Membaca Chart</h3>
-      <div><span style="color:#f43f5e;">---</span> Garis Resistance Otomatis</div>
-      <div><span style="color:#10b981;">---</span> Garis Support Otomatis</div>
-      <div><span style="color:#38bdf8;">—</span> Garis Tren EMA 20</div>
-      <div><strong style="color:#10b981;">▲ B-ENG</strong> : Bullish Engulfing (Naik)</div>
-      <div><strong style="color:#f43f5e;">▼ S-ENG</strong> : Bearish Engulfing (Turun)</div>
-    </div>
+  <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  <div class="panel-alasan">
+    <strong style="font-size:12px; color:#f59e0b; text-transform:uppercase;">Alasan BOS Terdeteksi:</strong>
+    <div id="listAlasan" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 </div>
 
 <script>
-const canvas = document.getElementById('chartCanvas');
+const canvas = document.getElementById('chart');
 const ctx = canvas.getContext('2d');
-let candles = [], timer = null;
+let candles = [], timer = null, swingLen = 6;
 
-function initData() {
+function toggleEditor() {
+  document.getElementById('editorPanel').classList.toggle('open');
+}
+
+function terapkanKeChart() {
+  swingLen = parseInt(document.getElementById('swingLen').value) || 6;
+  draw();
+}
+
+function resetData() {
   candles = [];
-  let price = 3650.00;
-  for (let i = 0; i < 65; i++) {
+  let price = 3650.00, tren = 0.3;
+  for (let i = 0; i < 60; i++) {
+    if (i % 18 === 0) tren = (Math.random() - 0.5) * 1.6;
     const open = price;
-    const close = +(open + (Math.random() - 0.49) * 6.5).toFixed(2);
-    const high = +(Math.max(open, close) + Math.random() * 3.0).toFixed(2);
-    const low = +(Math.min(open, close) - Math.random() * 3.0).toFixed(2);
+    const close = +(open + tren + (Math.random() - 0.5) * 6.5).toFixed(2);
+    const high = +(Math.max(open, close) + Math.random() * 2.8).toFixed(2);
+    const low = +(Math.min(open, close) - Math.random() * 2.8).toFixed(2);
     candles.push({ open, high, low, close });
     price = close;
   }
-  drawChart();
+  draw();
 }
 
-function drawChart() {
+function draw() {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.parentElement.getBoundingClientRect();
   canvas.width = rect.width * dpr;
@@ -96,123 +92,114 @@ function drawChart() {
   ctx.scale(dpr, dpr);
 
   const W = rect.width, H = rect.height;
-  const padL = 15, padR = 65, padT = 25, padB = 25;
-  const chartW = W - padL - padR, chartH = H - padT - padB;
+  const padL = 12, padR = 60, padT = 25, padB = 25;
+  const cW = W - padL - padR, cH = H - padT - padB;
 
-  ctx.fillStyle = '#0b101b';
+  ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, W, H);
 
-  const visible = candles.slice(-55);
-  const maxP = Math.max(...visible.map(c => c.high)) + 2;
-  const minP = Math.min(...visible.map(c => c.low)) - 2;
+  const data = candles.slice(-55);
+  const maxP = Math.max(...data.map(c => c.high)) + 2;
+  const minP = Math.min(...data.map(c => c.low)) - 2;
   const range = maxP - minP || 1;
-  const toY = p => padT + ((maxP - p) / range) * chartH;
+  const toY = p => padT + ((maxP - p) / range) * cH;
 
-  // Grid & Skala Harga Kanan
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 1;
-  ctx.font = '11px monospace';
-  ctx.fillStyle = '#64748b';
+  // Grid & Harga Kanan
+  ctx.strokeStyle = '#1e293b'; ctx.fillStyle = '#64748b'; ctx.font = '11px monospace';
   for (let i = 0; i <= 5; i++) {
-    const y = padT + (chartH / 5) * i;
-    const val = (maxP - (range / 5) * i).toFixed(2);
+    const y = padT + (cH / 5) * i;
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText(val, W - padR + 6, y + 4);
+    ctx.fillText((maxP - (range / 5) * i).toFixed(2), W - padR + 5, y + 4);
   }
 
-  // Hitung Support & Resistance dari 25 candle terakhir
-  const recent25 = visible.slice(-25);
-  const res = Math.max(...recent25.map(c => c.high));
-  const sup = Math.min(...recent25.map(c => c.low));
+  const step = cW / data.length;
+  const bW = Math.max(4, step * 0.65);
 
-  // Gambar Garis Resistance & Support
-  [ { val: res, col: '#f43f5e', lbl: 'RES' }, { val: sup, col: '#10b981', lbl: 'SUP' } ].forEach(sr => {
-    const y = toY(sr.val);
-    ctx.save();
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = sr.col;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = sr.col;
-    ctx.fillRect(W - padR, y - 9, 62, 18);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(sr.val.toFixed(1), W - padR + 5, y + 4);
-  });
-
-  // Gambar Candlestick & Deteksi Engulfing
-  const step = chartW / visible.length;
-  const candleW = Math.max(4, step * 0.65);
-  let ema = visible[0].close;
-  const logs = [];
-
-  ctx.beginPath();
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 1.5;
-
-  visible.forEach((c, i) => {
+  // Gambar Lilin
+  data.forEach((c, i) => {
     const x = padL + i * step + step / 2;
-    const isUp = c.close >= c.open;
-    const col = isUp ? '#10b981' : '#ef4444';
-
-    // Sumbu (Wick)
-    ctx.strokeStyle = col;
+    const col = c.close >= c.open ? '#10b981' : '#ef4444';
+    ctx.strokeStyle = col; ctx.fillStyle = col;
     ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-
-    // Badan Lilin (Body)
-    const top = toY(Math.max(c.open, c.close));
-    const bot = toY(Math.min(c.open, c.close));
-    ctx.fillStyle = col;
-    ctx.fillRect(x - candleW / 2, top, candleW, Math.max(2, bot - top));
-
-    // Garis EMA 20
-    ema = c.close * (2 / 21) + ema * (19 / 21);
-    if (i === 0) ctx.moveTo(x, toY(ema)); else ctx.lineTo(x, toY(ema));
-
-    // Cek Pola Engulfing
-    if (i > 0) {
-      const p = visible[i - 1];
-      if (c.close > c.open && p.close < p.open && c.close >= p.open && c.open <= p.close) {
-        ctx.fillStyle = '#10b981';
-        ctx.fillText('▲', x - 5, toY(c.low) + 14);
-        logs.unshift(`<div style="color:#10b981;">▲ Bullish Engulfing @ $${c.close.toFixed(2)}</div>`);
-      } else if (c.close < c.open && p.close > p.open && c.close <= p.open && c.open >= p.close) {
-        ctx.fillStyle = '#f43f5e';
-        ctx.fillText('▼', x - 5, toY(c.high) - 6);
-        logs.unshift(`<div style="color:#f43f5e;">▼ Bearish Engulfing @ $${c.close.toFixed(2)}</div>`);
-      }
-    }
+    const top = toY(Math.max(c.open, c.close)), bot = toY(Math.min(c.open, c.close));
+    ctx.fillRect(x - bW / 2, top, bW, Math.max(2, bot - top));
   });
-  ctx.stroke();
 
-  const last = visible[visible.length - 1];
-  document.getElementById('hargaTxt').textContent = '$' + last.close.toFixed(2);
-  document.getElementById('resTxt').textContent = '$' + res.toFixed(2);
-  document.getElementById('supTxt').textContent = '$' + sup.toFixed(2);
-  document.getElementById('logBox').innerHTML = logs.length ? logs.slice(0, 10).join('') : 'Belum ada sinyal Engulfing.';
+  // Deteksi & Gambar Garis BOS Otomatis
+  let lastHigh = null, lastHighIdx = -1, highBroken = false;
+  let lastLow = null, lastLowIdx = -1, lowBroken = false;
+  const alasanList = [];
+
+  for (let i = swingLen; i < data.length; i++) {
+    // Cek Swing High & Low lokal
+    const slice = data.slice(i - swingLen, i);
+    const localMax = Math.max(...slice.map(c => c.high));
+    const localMin = Math.min(...slice.map(c => c.low));
+
+    if (lastHigh === null || localMax > lastHigh) {
+      lastHigh = localMax;
+      lastHighIdx = i - swingLen + slice.findIndex(c => c.high === localMax);
+      highBroken = false;
+    }
+    if (lastLow === null || localMin < lastLow) {
+      lastLow = localMin;
+      lastLowIdx = i - swingLen + slice.findIndex(c => c.low === localMin);
+      lowBroken = false;
+    }
+
+    // BOS Bullish
+    if (!highBroken && data[i].close > lastHigh && i > lastHighIdx + 1) {
+      highBroken = true;
+      const x1 = padL + lastHighIdx * step + step / 2;
+      const x2 = padL + i * step + step / 2;
+      const y = toY(lastHigh);
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('BOS ▲', x2 - 15, y - 5);
+
+      alasanList.unshift(`<div class="item-alasan"><strong style="color:#10b981;">BOS BULLISH @ $${lastHigh.toFixed(2)}</strong><br>Alasan: Body candle M15 ditutup (close) di atas Swing High sebelumnya ($${lastHigh.toFixed(2)}). Buyer mendominasi & tren naik berlanjut.</div>`);
+    }
+
+    // BOS Bearish
+    if (!lowBroken && data[i].close < lastLow && i > lastLowIdx + 1) {
+      lowBroken = true;
+      const x1 = padL + lastLowIdx * step + step / 2;
+      const x2 = padL + i * step + step / 2;
+      const y = toY(lastLow);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('BOS ▼', x2 - 15, y + 13);
+
+      alasanList.unshift(`<div class="item-alasan bear"><strong style="color:#ef4444;">BOS BEARISH @ $${lastLow.toFixed(2)}</strong><br>Alasan: Body candle M15 ditutup (close) di bawah Swing Low sebelumnya ($${lastLow.toFixed(2)}). Seller mendominasi & tren turun berlanjut.</div>`);
+    }
+  }
+
+  document.getElementById('listAlasan').innerHTML = alasanList.length ? alasanList.join('') : '<div style="font-size:11px; color:#64748b;">Belum ada penembusan Swing (BOS). Klik Live Candle atau kecilkan Periode Swing.</div>';
 }
 
 function toggleLive() {
-  const btn = document.getElementById('btnToggle');
+  const btn = document.getElementById('btnLive');
   if (timer) {
     clearInterval(timer); timer = null;
-    btn.textContent = '▶ Jalankan Live'; btn.className = 'btn-live';
+    btn.textContent = '▶ Live Candle'; btn.className = 'btn-live';
   } else {
-    btn.textContent = '⏸ Stop Live'; btn.className = 'btn-stop';
+    btn.textContent = '⏸ Stop'; btn.className = 'btn-stop';
     timer = setInterval(() => {
       const last = candles[candles.length - 1];
       const open = last.close;
-      const close = +(open + (Math.random() - 0.49) * 5.5).toFixed(2);
+      const close = +(open + (Math.random() - 0.49) * 6.0).toFixed(2);
       const high = +(Math.max(open, close) + Math.random() * 2.5).toFixed(2);
       const low = +(Math.min(open, close) - Math.random() * 2.5).toFixed(2);
       candles.push({ open, high, low, close });
-      drawChart();
+      draw();
     }, 1000);
   }
 }
 
-window.addEventListener('resize', drawChart);
-initData();
+window.addEventListener('resize', draw);
+resetData();
 </script>
 </body>
 </html>
