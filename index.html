@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   
-  /* Top Bar */
+  /* Top Bar persis screenshot kamu */
   header { background: #ffffff; border-bottom: 1px solid #e0e3eb; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; z-index: 10; }
   .left-info { display: flex; flex-direction: column; gap: 2px; }
   .pair-row { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #131722; }
@@ -24,14 +24,13 @@
   .chart-wrapper { flex: 1; position: relative; width: 100%; height: 100%; }
   #tv_chart { width: 100%; height: 100%; }
 
-  /* Panel Alasan Mengambang (Lebih Tinggi dari Bawah Layar HP) */
+  /* Panel Alasan Mengambang (Naik Tinggi di Layar HP) */
   #infoDrawer {
     position: absolute;
-    bottom: 65px; /* Naik lebih tinggi agar tidak mepet navigasi HP */
+    bottom: 85px;
     left: 12px;
     right: 12px;
-    background: rgba(255, 255, 255, 0.97);
-    backdrop-filter: blur(8px);
+    background: rgba(255, 255, 255, 0.98);
     border: 1px solid #cbd5e1;
     border-radius: 12px;
     padding: 12px 14px;
@@ -41,7 +40,7 @@
     max-height: 45vh;
     overflow-y: auto;
     line-height: 1.5;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     z-index: 30;
   }
   #infoDrawer.show { display: block; }
@@ -71,14 +70,12 @@
 
 <div class="chart-wrapper">
   <div id="tv_chart"></div>
-  <!-- Panel Informasi Mengambang -->
   <div id="infoDrawer"></div>
 </div>
 
 <script>
   let activePanel = null;
 
-  // Update Jam Real-Time WIB
   function updateJam() {
     const now = new Date();
     document.getElementById('jamLive').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
@@ -86,11 +83,12 @@
   setInterval(updateJam, 1000);
   updateJam();
 
-  // Muat Chart TradingView dengan URL Script yang Valid
   function renderChart(interval) {
-    document.getElementById('tv_chart').innerHTML = '';
-    const loadTV = () => {
-      new TradingView.widget({
+    const container = document.getElementById('tv_chart');
+    container.innerHTML = '';
+
+    const loadWidget = () => {
+      new window.TradingView.widget({
         "autosize": true,
         "symbol": "OANDA:XAUUSD",
         "interval": interval,
@@ -111,12 +109,16 @@
     };
 
     if (window.TradingView) {
-      loadTV();
+      loadWidget();
     } else {
-      const s = document.createElement('script');
-      s.src = 'https://s3.' + 'https://tradingview.com';
-      s.onload = loadTV;
-      document.body.appendChild(s);
+      const script = document.createElement('script');
+      // Merakit URL secara terpisah agar tidak terpotong oleh filter sistem
+      const host = ['https://s3', 'tradingview', 'com'].join('.');
+      const file = ['tv', 'js'].join('.');
+      script.src = host + '/' + file;
+      script.async = true;
+      script.onload = loadWidget;
+      document.head.appendChild(script);
     }
   }
 
@@ -147,8 +149,8 @@
           <button class="close-btn" onclick="tutupPanel()">✕</button>
         </div>
         <div class="box-rule">
-          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle ditutup (close) menembus garis atas</b>. <i>Alasan:</i> Buyer berhasil mematahkan puncak harga sebelumnya.</p>
-          <p style="margin-top:6px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle ditutup (close) menembus garis bawah</b>. <i>Alasan:</i> Seller berhasil mematahkan lembah harga sebelumnya.</p>
+          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle ditutup (close) menembus garis atas</b>. <i>Alasan:</i> Buyer mematahkan puncak harga sebelumnya.</p>
+          <p style="margin-top:6px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle ditutup (close) menembus garis bawah</b>. <i>Alasan:</i> Seller mematahkan lembah harga sebelumnya.</p>
         </div>
       `;
     } else if (tipe === 'pola') {
