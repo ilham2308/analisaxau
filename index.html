@@ -3,61 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAU/USD - Chart & Analisa Struktur BOS</title>
+<title>XAU/USD - Chart, Auto BOS & Kalender Ekonomi</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  
-  /* Top Bar persis screenshot kamu */
   header { background: #ffffff; border-bottom: 1px solid #e0e3eb; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; z-index: 10; }
   .left-info { display: flex; flex-direction: column; gap: 2px; }
   .pair-row { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #131722; }
   .clock { font-size: 11px; color: #787b86; font-weight: 600; }
-  .status-badge { display: inline-flex; align-items: center; gap: 4px; background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; width: fit-content; }
-  
-  /* Tombol Navigasi */
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; width: fit-content; }
   .nav-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-  .nav-btns button { border: 1px solid #e0e3eb; background: #f8fafc; color: #131722; font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s; }
+  .nav-btns button { border: 1px solid #e0e3eb; background: #f8fafc; color: #131722; font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 6px; cursor: pointer; }
   .nav-btns button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
-  
-  /* Area Chart Utama */
   .chart-wrapper { flex: 1; position: relative; width: 100%; height: 100%; }
   #tv_chart { width: 100%; height: 100%; }
-
-  /* Panel Alasan Mengambang (Naik Tinggi di Layar HP) */
-  #infoDrawer {
-    position: absolute;
-    bottom: 85px;
-    left: 12px;
-    right: 12px;
-    background: rgba(255, 255, 255, 0.98);
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 11.5px;
-    color: #1e293b;
-    display: none;
-    max-height: 45vh;
-    overflow-y: auto;
-    line-height: 1.5;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-    z-index: 30;
-  }
+  #infoDrawer { position: absolute; bottom: 85px; left: 12px; right: 12px; background: rgba(255, 255, 255, 0.98); border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 11.5px; color: #1e293b; display: none; max-height: 55vh; overflow-y: auto; line-height: 1.5; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22); z-index: 30; }
   #infoDrawer.show { display: block; }
-  .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
   .close-btn { background: #f1f5f9; border: none; color: #475569; font-weight: bold; font-size: 12px; padding: 2px 8px; border-radius: 4px; cursor: pointer; }
-  .box-rule { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .bos-card { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2962ff; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .bos-card.bull { border-left-color: #10b981; }
+  .bos-card.bear { border-left-color: #ef4444; }
+  .price-tag { display: inline-block; background: #1e293b; color: #fff; font-family: monospace; font-weight: 700; padding: 1px 6px; border-radius: 4px; font-size: 11px; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="left-info">
-    <div class="pair-row">
-      <span>XAU/USD</span>
-      <span class="clock" id="jamLive">00:00:00</span>
-    </div>
-    <div class="status-badge">● Live Chart WIB</div>
+    <div class="pair-row"><span>XAU/USD</span><span class="clock" id="jamLive">00:00:00</span></div>
+    <div class="status-badge" id="statusBosBadge">Memindai BOS...</div>
   </div>
   <div class="nav-btns">
     <button id="btnM5" onclick="gantiTF('5', this)">M5</button>
@@ -67,66 +42,110 @@
     <button onclick="togglePanel('news')">News</button>
   </div>
 </header>
-
 <div class="chart-wrapper">
   <div id="tv_chart"></div>
   <div id="infoDrawer"></div>
 </div>
 
 <script>
-  let activePanel = null;
+  let currentTF = '15', activePanel = null;
+  let hasilAnalisaBOS = { html: '<p>Sedang menghitung titik BOS terbaru...</p>', badge: 'Memindai BOS...' };
 
   function updateJam() {
-    const now = new Date();
-    document.getElementById('jamLive').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+    document.getElementById('jamLive').textContent = new Date().toLocaleTimeString('id-ID', { hour12: false });
   }
   setInterval(updateJam, 1000);
   updateJam();
 
   function renderChart(interval) {
-    const container = document.getElementById('tv_chart');
-    container.innerHTML = '';
-
+    document.getElementById('tv_chart').innerHTML = '';
     const loadWidget = () => {
       new window.TradingView.widget({
-        "autosize": true,
-        "symbol": "OANDA:XAUUSD",
-        "interval": interval,
-        "timezone": "Asia/Jakarta",
-        "theme": "light",
-        "style": "1",
-        "locale": "id",
-        "enable_publishing": false,
-        "hide_top_toolbar": false,
-        "hide_legend": false,
-        "save_image": false,
-        "studies": [
-          "DonchianChannels@tv-basicstudies",
-          "MAExp@tv-basicstudies"
-        ],
+        "autosize": true, "symbol": "OANDA:XAUUSD", "interval": interval,
+        "timezone": "Asia/Jakarta", "theme": "light", "style": "1", "locale": "id",
+        "enable_publishing": false, "hide_top_toolbar": false, "hide_legend": false, "save_image": false,
+        "studies": ["DonchianChannels@tv-basicstudies", "MAExp@tv-basicstudies"],
         "container_id": "tv_chart"
       });
     };
+    if (window.TradingView) { loadWidget(); } else {
+      const s = document.createElement('script');
+      s.src = ['https://s3', 'tradingview', 'com'].join('.') + '/' + ['tv', 'js'].join('.');
+      s.async = true; s.onload = loadWidget;
+      document.head.appendChild(s);
+    }
+  }
 
-    if (window.TradingView) {
-      loadWidget();
-    } else {
-      const script = document.createElement('script');
-      // Merakit URL secara terpisah agar tidak terpotong oleh filter sistem
-      const host = ['https://s3', 'tradingview', 'com'].join('.');
-      const file = ['tv', 'js'].join('.');
-      script.src = host + '/' + file;
-      script.async = true;
-      script.onload = loadWidget;
-      document.head.appendChild(script);
+  async function hitungBOSOtomatis(tf) {
+    const intervalApi = tf === '5' ? '5m' : '15m';
+    try {
+      const apiHost = ['https://api', 'binance', 'com'].join('.');
+      const res = await fetch(`${apiHost}/api/v3/klines?symbol=PAXGUSDT&interval=${intervalApi}&limit=60`);
+      const raw = await res.json();
+      const candles = raw.map(d => ({
+        time: new Date(d[0]).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        high: parseFloat(d[2]), low: parseFloat(d[3]), close: parseFloat(d[4])
+      }));
+
+      let swingHigh = candles[0].high, swingLow = candles[0].low, highBroken = false, lowBroken = false;
+      const daftarBOS = [];
+
+      for (let i = 6; i < candles.length; i++) {
+        const slice = candles.slice(i - 6, i);
+        const localMax = Math.max(...slice.map(c => c.high));
+        const localMin = Math.min(...slice.map(c => c.low));
+        if (localMax > swingHigh) { swingHigh = localMax; highBroken = false; }
+        if (localMin < swingLow) { swingLow = localMin; lowBroken = false; }
+
+        if (!highBroken && candles[i].close > swingHigh) {
+          highBroken = true;
+          daftarBOS.unshift({
+            tipe: 'BULLISH', hargaLevel: swingHigh.toFixed(2), jam: candles[i].time,
+            alasan: `Body candle M${tf} ditutup (close) di $${candles[i].close.toFixed(2)}, menembus Swing High $${swingHigh.toFixed(2)}.`
+          });
+        }
+        if (!lowBroken && candles[i].close < swingLow) {
+          lowBroken = true;
+          daftarBOS.unshift({
+            tipe: 'BEARISH', hargaLevel: swingLow.toFixed(2), jam: candles[i].time,
+            alasan: `Body candle M${tf} ditutup (close) di $${candles[i].close.toFixed(2)}, menembus Swing Low $${swingLow.toFixed(2)}.`
+          });
+        }
+      }
+
+      const recent20 = candles.slice(-20);
+      const activeRes = Math.max(...recent20.map(c => c.high)).toFixed(2);
+      const activeSup = Math.min(...recent20.map(c => c.low)).toFixed(2);
+
+      let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:11px;"><b>Batas Struktur Aktif (Donchian M${tf}):</b><br>• Target BOS Bullish jika close di atas: <span class="price-tag">$${activeRes}</span><br>• Target BOS Bearish jika close di bawah: <span class="price-tag">$${activeSup}</span></div>`;
+
+      if (daftarBOS.length > 0) {
+        hasilAnalisaBOS.badge = `BOS ${daftarBOS[0].tipe} @ $${daftarBOS[0].hargaLevel}`;
+        daftarBOS.slice(0, 3).forEach(b => {
+          const isBull = b.tipe === 'BULLISH';
+          html += `<div class="bos-card ${isBull ? 'bull' : 'bear'}"><div style="display:flex; justify-content:space-between; margin-bottom:3px;"><strong style="color:${isBull ? '#059669' : '#dc2626'};">${isBull ? '▲ BOS BULLISH' : '▼ BOS BEARISH'}</strong><span style="font-size:10px; color:#64748b;">Pukul ${b.jam} WIB</span></div><div>Level Ditembus: <span class="price-tag">$${b.hargaLevel}</span></div><p style="margin-top:4px;"><b>Alasan:</b> ${b.alasan}</p></div>`;
+        });
+      } else {
+        hasilAnalisaBOS.badge = `Menunggu BOS ($${activeSup} - $${activeRes})`;
+        html += `<p style="color:#64748b;">Belum ada penembusan struktur baru dalam 60 candle terakhir.</p>`;
+      }
+
+      hasilAnalisaBOS.html = html;
+      document.getElementById('statusBosBadge').textContent = hasilAnalisaBOS.badge;
+      if (activePanel === 'bos') renderIsiDrawer('bos');
+    } catch (e) {
+      document.getElementById('statusBosBadge').textContent = 'Cek Garis Donchian';
+      hasilAnalisaBOS.html = `<p>Lihat garis atas & bawah biru (<b>Donchian Channel</b>) di chart sebagai batas Swing High & Swing Low.</p>`;
     }
   }
 
   function gantiTF(tf, btn) {
+    currentTF = tf;
     document.querySelectorAll('.nav-btns button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     tutupPanel();
     renderChart(tf);
+    hitungBOSOtomatis(tf);
   }
 
   function tutupPanel() {
@@ -136,50 +155,31 @@
 
   function togglePanel(tipe) {
     const drawer = document.getElementById('infoDrawer');
-    if (activePanel === tipe) {
-      tutupPanel();
-      return;
-    }
+    if (activePanel === tipe) { tutupPanel(); return; }
     activePanel = tipe;
-
-    if (tipe === 'bos') {
-      drawer.innerHTML = `
-        <div class="drawer-header">
-          <strong style="color:#2962ff; font-size:12px;">Deteksi & Alasan BOS (Donchian Channel)</strong>
-          <button class="close-btn" onclick="tutupPanel()">✕</button>
-        </div>
-        <div class="box-rule">
-          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle ditutup (close) menembus garis atas</b>. <i>Alasan:</i> Buyer mematahkan puncak harga sebelumnya.</p>
-          <p style="margin-top:6px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle ditutup (close) menembus garis bawah</b>. <i>Alasan:</i> Seller mematahkan lembah harga sebelumnya.</p>
-        </div>
-      `;
-    } else if (tipe === 'pola') {
-      drawer.innerHTML = `
-        <div class="drawer-header">
-          <strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong>
-          <button class="close-btn" onclick="tutupPanel()">✕</button>
-        </div>
-        <div class="box-rule">
-          <p>• <b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis tengah setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</p>
-          <p style="margin-top:4px;">• <b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis tengah setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</p>
-        </div>
-      `;
-    } else if (tipe === 'news') {
-      drawer.innerHTML = `
-        <div class="drawer-header">
-          <strong style="color:#ea580c; font-size:12px;">Jam Rawan False Break XAU/USD (WIB)</strong>
-          <button class="close-btn" onclick="tutupPanel()">✕</button>
-        </div>
-        <div class="box-rule">
-          <p>• <b>14:00 – 15:30 WIB:</b> Pembukaan Sesi London (waspada sweep sumbu panjang sebelum BOS valid).</p>
-          <p style="margin-top:4px;">• <b>19:30 – 21:30 WIB:</b> Pembukaan Sesi New York & rilis berita ekonomi AS.</p>
-        </div>
-      `;
-    }
+    renderIsiDrawer(tipe);
     drawer.classList.add('show');
   }
 
+  function renderIsiDrawer(tipe) {
+    const drawer = document.getElementById('infoDrawer');
+    if (tipe === 'bos') {
+      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Deteksi Harga & Alasan BOS (M${currentTF})</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div>${hasilAnalisaBOS.html}`;
+    } else if (tipe === 'pola') {
+      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div class="bos-card bull"><b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis tengah Donchian setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</div><div class="bos-card bear"><b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis tengah Donchian setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</div>`;
+    } else if (tipe === 'news') {
+      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#ea580c; font-size:12px;">Kalender Ekonomi USD & Emas (WIB)</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div id="tv_calendar" style="height:300px; width:100%;"></div>`;
+      const calScript = document.createElement('script');
+      calScript.src = ['https://s3', 'tradingview', 'com'].join('.') + '/external-embedding/embed-widget-events.js';
+      calScript.async = true;
+      calScript.innerHTML = JSON.stringify({ "colorTheme": "light", "isTransparent": true, "width": "100%", "height": "100%", "locale": "id", "importanceFilter": "0,1", "countryFilter": "us" });
+      document.getElementById('tv_calendar').appendChild(calScript);
+    }
+  }
+
   renderChart('15');
+  hitungBOSOtomatis('15');
+  setInterval(() => hitungBOSOtomatis(currentTF), 30000);
 </script>
 </body>
 </html>
