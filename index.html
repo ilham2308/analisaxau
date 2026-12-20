@@ -64,9 +64,12 @@
         "autosize": true, "symbol": "OANDA:XAUUSD", "interval": interval,
         "timezone": "Asia/Jakarta", "theme": "light", "style": "1", "locale": "id",
         "enable_publishing": false, "hide_top_toolbar": false, "hide_legend": false, "save_image": false,
-        "studies": ["DonchianChannels@tv-basicstudies", "MAExp@tv-basicstudies"],
-        "container_id": "tv_chart"
-      });
+                "studies": [
+          "Donchian Channels@tv-basicstudies",
+          "MAExp@tv-basicstudies",
+          "PivotPointsStandard@tv-basicstudies"
+        ],
+
     };
     if (window.TradingView) { loadWidget(); } else {
       const s = document.createElement('script');
