@@ -3,178 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lab Analisa XAU/USD (M15)</title>
+    <title>XAU/USD M15 Pro Terminal</title>
     <script src="https://tailwindcss.com"></script>
-    <script src="https://unpkg.com"></script>
 </head>
-<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+<body class="bg-[#0b0e14] text-slate-200 font-sans h-screen flex flex-col overflow-hidden">
 
-    <header class="border-b border-gray-800 bg-gray-900 px-4 py-3 flex flex-wrap justify-between items-center gap-2">
-        <div>
-            <h1 class="text-base md:text-lg font-bold text-amber-400">Lab Analisa XAU/USD (M15)</h1>
-            <p class="text-xs text-gray-400">Auto Support/Resistance + Detektor Pola Candlestick</p>
+    <!-- Header Terminal -->
+    <header class="bg-[#111622] border-b border-slate-800 px-4 py-2.5 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+            <span class="bg-amber-500 text-slate-950 font-black text-xs px-2 py-1 rounded">XAU/USD</span>
+            <h1 class="text-sm md:text-base font-bold text-white">Analisa Candlestick M15</h1>
         </div>
-        <div class="flex gap-2">
-            <button onclick="muatDataBaru()" class="bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
-                Reset Data
-            </button>
-            <button onclick="toggleAutoRun()" id="btnAuto" class="bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold px-3 py-2 rounded-lg border border-gray-700 cursor-pointer">
-                ▶ Jalankan Live
-            </button>
+        <div class="hidden sm:flex gap-3 text-[11px]">
+            <span class="text-cyan-400">● EMA 20</span>
+            <span class="text-purple-400">● EMA 50</span>
+            <span class="text-amber-400">● Auto Pivot S/R</span>
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto p-3 space-y-3">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-            <div class="bg-gray-900 p-3 rounded-xl border border-gray-800">
-                <span class="text-gray-400 block">Harga Terakhir</span>
-                <span id="statHarga" class="text-base font-bold text-white mt-0.5 block">$0.00</span>
-            </div>
-            <div class="bg-gray-900 p-3 rounded-xl border border-red-900/50">
-                <span class="text-red-400 block">Resistance (M15)</span>
-                <span id="statRes" class="text-base font-bold text-red-400 mt-0.5 block">$0.00</span>
-            </div>
-            <div class="bg-gray-900 p-3 rounded-xl border border-green-900/50">
-                <span class="text-green-400 block">Support (M15)</span>
-                <span id="statSup" class="text-base font-bold text-green-400 mt-0.5 block">$0.00</span>
-            </div>
-            <div class="bg-gray-900 p-3 rounded-xl border border-gray-800">
-                <span class="text-gray-400 block">Akurasi Pola (Backtest)</span>
-                <span id="statWinrate" class="text-base font-bold text-amber-400 mt-0.5 block">0%</span>
-            </div>
-        </div>
+    <!-- Area Grafik Utama (Full Layar) -->
+    <main class="flex-1 w-full relative" id="tv_chart"></main>
 
-        <div class="bg-gray-900 rounded-2xl border border-gray-800 p-2">
-            <div id="chart" class="w-full h-[380px] md:h-[450px]"></div>
-        </div>
+    <!-- Panduan Singkat di Bawah -->
+    <footer class="bg-[#111622] border-t border-slate-800 px-4 py-2 text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
+        <span><strong class="text-emerald-400">Beli (Buy):</strong> Pantulan Bullish Engulfing / Hammer di area Support (S1/S2).</span>
+        <span><strong class="text-rose-400">Jual (Sell):</strong> Penolakan Bearish Engulfing / Shooting Star di area Resistance (R1/R2).</span>
+    </footer>
 
-        <div class="grid md:grid-cols-2 gap-3 text-xs">
-            <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 space-y-1.5">
-                <h2 class="text-sm font-bold text-white mb-2">Panduan Membaca Grafik:</h2>
-                <p><strong class="text-red-400">Garis Merah:</strong> Resistance (batas atas tekanan jual).</p>
-                <p><strong class="text-green-400">Garis Hijau:</strong> Support (batas bawah tekanan beli).</p>
-                <p><strong class="text-emerald-400">Panah Hijau (B-ENG):</strong> Bullish Engulfing (potensi naik).</p>
-                <p><strong class="text-rose-400">Panah Merah (S-ENG):</strong> Bearish Engulfing (potensi turun).</p>
-            </div>
-            <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
-                <h2 class="text-sm font-bold text-amber-400 mb-2">Log Sinyal Terakhir:</h2>
-                <div id="logSinyal" class="space-y-1 text-gray-300 max-h-28 overflow-y-auto font-mono text-[11px]">Memuat...</div>
-            </div>
-        </div>
-    </main>
+    <script src="https://tradingview.com"></script>
     <script>
-        const chartContainer = document.getElementById('chart');
-        const chart = LightweightCharts.createChart(chartContainer, {
-            layout: { background: { color: '#111827' }, textColor: '#9ca3af' },
-            grid: { vertLines: { color: '#1f2937' }, horzLines: { color: '#1f2937' } },
-            timeScale: { timeVisible: true, secondsVisible: false }
+        new TradingView.widget({
+            "autosize": true,
+            "symbol": "OANDA:XAUUSD",
+            "interval": "15",
+            "timezone": "Asia/Jakarta",
+            "theme": "dark",
+            "style": "1",
+            "locale": "id",
+            "toolbar_bg": "#111622",
+            "enable_publishing": false,
+            "hide_side_toolbar": false,
+            "allow_symbol_change": true,
+            "studies": [
+                "MAExp@tv-basicstudies",
+                "PivotPointsStandard@tv-basicstudies"
+            ],
+            "container_id": "tv_chart"
         });
-
-        const candleSeries = chart.addCandlestickSeries({
-            upColor: '#10b981', downColor: '#ef4444',
-            borderVisible: false, wickUpColor: '#10b981', wickDownColor: '#ef4444'
-        });
-
-        let dataCandles = [], resLine = null, supLine = null, liveInterval = null;
-
-        function generateDataAwal() {
-            const data = [];
-            let waktu = Math.floor(Date.now() / 1000) - (100 * 900);
-            let harga = 3655.00;
-            for (let i = 0; i < 100; i++) {
-                const open = harga;
-                const close = +(open + (Math.random() - 0.49) * 6.5).toFixed(2);
-                const high = +(Math.max(open, close) + Math.random() * 3.2).toFixed(2);
-                const low = +(Math.min(open, close) - Math.random() * 3.2).toFixed(2);
-                data.push({ time: waktu, open, high, low, close });
-                harga = close;
-                waktu += 900;
-            }
-            return data;
-        }
-
-        function jalankanAnalisa() {
-            if (dataCandles.length < 25) return;
-            const slice25 = dataCandles.slice(-25);
-            const resistance = Math.max(...slice25.map(c => c.high));
-            const support = Math.min(...slice25.map(c => c.low));
-
-            if (resLine) candleSeries.removePriceLine(resLine);
-            if (supLine) candleSeries.removePriceLine(supLine);
-
-            resLine = candleSeries.createPriceLine({
-                price: resistance, color: '#ef4444', lineWidth: 2,
-                lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'RES M15'
-            });
-            supLine = candleSeries.createPriceLine({
-                price: support, color: '#10b981', lineWidth: 2,
-                lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'SUP M15'
-            });
-
-            const markers = [], logs = [];
-            let total = 0, sukses = 0;
-
-            for (let i = 1; i < dataCandles.length; i++) {
-                const prev = dataCandles[i - 1], curr = dataCandles[i], future = dataCandles[i + 3];
-                const bullEngulf = curr.close > curr.open && prev.close < prev.open && curr.close >= prev.open && curr.open <= prev.close;
-                const bearEngulf = curr.close < curr.open && prev.close > prev.open && curr.close <= prev.open && curr.open >= prev.close;
-                const jam = new Date(curr.time * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-                if (bullEngulf) {
-                    markers.push({ time: curr.time, position: 'belowBar', color: '#10b981', shape: 'arrowUp', text: 'B-ENG' });
-                    logs.unshift(`[${jam}] Bullish Engulfing di $${curr.close.toFixed(2)}`);
-                    if (future) { total++; if (future.close > curr.close) sukses++; }
-                } else if (bearEngulf) {
-                    markers.push({ time: curr.time, position: 'aboveBar', color: '#ef4444', shape: 'arrowDown', text: 'S-ENG' });
-                    logs.unshift(`[${jam}] Bearish Engulfing di $${curr.close.toFixed(2)}`);
-                    if (future) { total++; if (future.close < curr.close) sukses++; }
-                }
-            }
-
-            candleSeries.setMarkers(markers);
-            const last = dataCandles[dataCandles.length - 1];
-            const winrate = total > 0 ? ((sukses / total) * 100).toFixed(1) : '0.0';
-
-            document.getElementById('statHarga').textContent = `$${last.close.toFixed(2)}`;
-            document.getElementById('statRes').textContent = `$${resistance.toFixed(2)}`;
-            document.getElementById('statSup').textContent = `$${support.toFixed(2)}`;
-            document.getElementById('statWinrate').textContent = `${winrate}% (${sukses}/${total})`;
-            document.getElementById('logSinyal').innerHTML = logs.length > 0 ? logs.slice(0, 8).join('<br>') : 'Belum ada pola Engulfing.';
-        }
-
-        function muatDataBaru() {
-            dataCandles = generateDataAwal();
-            candleSeries.setData(dataCandles);
-            jalankanAnalisa();
-            chart.timeScale().fitContent();
-        }
-
-        function toggleAutoRun() {
-            const btn = document.getElementById('btnAuto');
-            if (liveInterval) {
-                clearInterval(liveInterval);
-                liveInterval = null;
-                btn.textContent = '▶ Jalankan Live';
-                btn.classList.replace('bg-red-600', 'bg-gray-800');
-            } else {
-                btn.textContent = '⏸ Hentikan Live';
-                btn.classList.replace('bg-gray-800', 'bg-red-600');
-                liveInterval = setInterval(() => {
-                    const last = dataCandles[dataCandles.length - 1];
-                    const open = last.close;
-                    const close = +(open + (Math.random() - 0.49) * 6.0).toFixed(2);
-                    const high = +(Math.max(open, close) + Math.random() * 2.5).toFixed(2);
-                    const low = +(Math.min(open, close) - Math.random() * 2.5).toFixed(2);
-                    const newCandle = { time: last.time + 900, open, high, low, close };
-                    dataCandles.push(newCandle);
-                    candleSeries.update(newCandle);
-                    jalankanAnalisa();
-                }, 1500);
-            }
-        }
-
-        window.addEventListener('resize', () => chart.applyOptions({ width: chartContainer.clientWidth }));
-        muatDataBaru();
     </script>
 </body>
 </html>
