@@ -64,12 +64,9 @@
         "autosize": true, "symbol": "OANDA:XAUUSD", "interval": interval,
         "timezone": "Asia/Jakarta", "theme": "light", "style": "1", "locale": "id",
         "enable_publishing": false, "hide_top_toolbar": false, "hide_legend": false, "save_image": false,
-                "studies": [
-          "Donchian Channels@tv-basicstudies",
-          "MAExp@tv-basicstudies",
-          "PivotPointsStandard@tv-basicstudies"
-        ],
-
+        "studies": ["PivotPointsStandard@tv-basicstudies", "MAExp@tv-basicstudies"],
+        "container_id": "tv_chart"
+      });
     };
     if (window.TradingView) { loadWidget(); } else {
       const s = document.createElement('script');
@@ -120,7 +117,7 @@
       const activeRes = Math.max(...recent20.map(c => c.high)).toFixed(2);
       const activeSup = Math.min(...recent20.map(c => c.low)).toFixed(2);
 
-      let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:11px;"><b>Batas Struktur Aktif (Donchian M${tf}):</b><br>• Target BOS Bullish jika close di atas: <span class="price-tag">$${activeRes}</span><br>• Target BOS Bearish jika close di bawah: <span class="price-tag">$${activeSup}</span></div>`;
+      let html = `<div style="background:#eff6ff; border:1px solid #bfdbfe; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:11px;"><b>Batas Struktur Aktif (M${tf}):</b><br>• Target BOS Bullish jika close di atas: <span class="price-tag">$${activeRes}</span><br>• Target BOS Bearish jika close di bawah: <span class="price-tag">$${activeSup}</span></div>`;
 
       if (daftarBOS.length > 0) {
         hasilAnalisaBOS.badge = `BOS ${daftarBOS[0].tipe} @ $${daftarBOS[0].hargaLevel}`;
@@ -137,8 +134,8 @@
       document.getElementById('statusBosBadge').textContent = hasilAnalisaBOS.badge;
       if (activePanel === 'bos') renderIsiDrawer('bos');
     } catch (e) {
-      document.getElementById('statusBosBadge').textContent = 'Cek Garis Donchian';
-      hasilAnalisaBOS.html = `<p>Lihat garis atas & bawah biru (<b>Donchian Channel</b>) di chart sebagai batas Swing High & Swing Low.</p>`;
+      document.getElementById('statusBosBadge').textContent = 'Cek Garis Pivot';
+      hasilAnalisaBOS.html = `<p>Gunakan garis horizontal <b>Pivot (P, R1, S1)</b> di chart sebagai patokan level penembusan struktur (BOS).</p>`;
     }
   }
 
@@ -169,7 +166,7 @@
     if (tipe === 'bos') {
       drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Deteksi Harga & Alasan BOS (M${currentTF})</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div>${hasilAnalisaBOS.html}`;
     } else if (tipe === 'pola') {
-      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div class="bos-card bull"><b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis tengah Donchian setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</div><div class="bos-card bear"><b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis tengah Donchian setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</div>`;
+      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div class="bos-card bull"><b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis EMA/Pivot setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</div><div class="bos-card bear"><b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis EMA/Pivot setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</div>`;
     } else if (tipe === 'news') {
       drawer.innerHTML = `<div class="drawer-header"><strong style="color:#ea580c; font-size:12px;">Kalender Ekonomi USD & Emas (WIB)</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div id="tv_calendar" style="height:300px; width:100%;"></div>`;
       const calScript = document.createElement('script');
