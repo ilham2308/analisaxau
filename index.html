@@ -1,110 +1,218 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XAU/USD Institutional Terminal</title>
-    <script src="https://tailwindcss.com"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAU/USD Pro Chart Terminal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
+  body { background: #090d16; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header { background: #111827; border-bottom: 1px solid #1e293b; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge { background: #f59e0b; color: #000; font-weight: 900; padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+  .stats { display: flex; gap: 20px; font-size: 13px; }
+  .stat-item span { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+  .controls { display: flex; gap: 8px; }
+  button { border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.2s; }
+  .btn-live { background: #10b981; color: #fff; }
+  .btn-stop { background: #ef4444; color: #fff; }
+  .btn-reset { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  .chart-area { flex: 1; position: relative; background: #0b101b; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .sidebar { width: 290px; background: #111827; border-left: 1px solid #1e293b; padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; }
+  .card h3 { font-size: 11px; text-transform: uppercase; color: #f59e0b; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .log-list { font-size: 11px; line-height: 1.6; max-height: 220px; overflow-y: auto; }
+  .legend { font-size: 11px; color: #94a3b8; line-height: 1.7; }
+  @media (max-width: 768px) { .workspace { flex-direction: column; } .sidebar { width: 100%; height: 220px; border-left: none; border-top: 1px solid #1e293b; } }
+</style>
 </head>
-<body class="bg-[#090c10] text-slate-200 font-sans h-screen flex flex-col overflow-hidden">
+<body>
 
-    <!-- 1. Ticker Tape Live Atas -->
-    <div class="border-b border-slate-800 bg-[#0d1117]">
-        <div class="tradingview-widget-container">
-            <div class="tradingview-widget-container__widget"></div>
-            <script type="text/javascript" src="https://tradingview.com" async>
-            {
-                "symbol": "OANDA:XAUUSD",
-                "width": "100%",
-                "isTransparent": true,
-                "colorTheme": "dark",
-                "locale": "id"
-            }
-            </script>
-        </div>
+<header>
+  <div class="brand">
+    <div class="badge">XAU/USD</div>
+    <div>
+      <strong style="font-size:15px;">GOLD SPOT • M15</strong>
+      <div style="font-size:11px; color:#64748b;">Native Candlestick & Auto S/R Engine</div>
     </div>
+  </div>
+  <div class="stats">
+    <div class="stat-item"><span>Harga Live</span><strong id="hargaTxt" style="color:#fff;">$3655.00</strong></div>
+    <div class="stat-item"><span>Resistance</span><strong id="resTxt" style="color:#f43f5e;">$0.00</strong></div>
+    <div class="stat-item"><span>Support</span><strong id="supTxt" style="color:#10b981;">$0.00</strong></div>
+  </div>
+  <div class="controls">
+    <button id="btnToggle" class="btn-live" onclick="toggleLive()">▶ Jalankan Live</button>
+    <button class="btn-reset" onclick="initData()">Reset</button>
+  </div>
+</header>
 
-    <!-- 2. Main Workspace (Chart Kiri + Analisa Kanan) -->
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 overflow-hidden">
-        
-        <!-- Grafik Utama XAU/USD M15 -->
-        <div class="lg:col-span-3 h-full border-r border-slate-800" id="main_chart"></div>
-
-        <!-- Panel Samping Kanan: Technical Meter & Kalkulator Lot -->
-        <div class="hidden lg:flex flex-col bg-[#0d1117] h-full overflow-y-auto divide-y divide-slate-800">
-            
-            <!-- Widget Meteran Analisa Teknikal Otomatis (M15) -->
-            <div class="p-2 h-80">
-                <div class="tradingview-widget-container h-full">
-                    <div class="tradingview-widget-container__widget h-full"></div>
-                    <script type="text/javascript" src="https://tradingview.com" async>
-                    {
-                        "interval": "15m",
-                        "width": "100%",
-                        "isTransparent": true,
-                        "height": "100%",
-                        "symbol": "OANDA:XAUUSD",
-                        "showIntervalTabs": true,
-                        "displayMode": "single",
-                        "locale": "id",
-                        "colorTheme": "dark"
-                    }
-                    </script>
-                </div>
-            </div>
-
-            <!-- Kalkulator Lot & Manajemen Risiko XAU/USD -->
-            <div class="p-4 space-y-3 text-xs">
-                <h2 class="font-bold text-amber-400 uppercase tracking-wider">Kalkulator Lot XAU/USD</h2>
-                <div>
-                    <label class="text-slate-400 block mb-1">Modal Akun ($)</label>
-                    <input type="number" id="modal" value="1000" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="text-slate-400 block mb-1">Risiko (%)</label>
-                        <input type="number" id="risiko" value="1" step="0.5" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-                    </div>
-                    <div>
-                        <label class="text-slate-400 block mb-1">Stop Loss (Pips)</label>
-                        <input type="number" id="sl" value="30" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-                    </div>
-                </div>
-                <div class="bg-[#161b22] p-3 rounded-lg border border-slate-800 flex justify-between items-center">
-                    <span class="text-slate-400">Rekomendasi Lot:</span>
-                    <span id="hasilLot" class="text-base font-mono font-bold text-emerald-400">0.03 Lot</span>
-                </div>
-                <p class="text-[10px] text-slate-500">Catatan: 10 pips emas = $1 per 0.01 lot. Selalu tunggu konfirmasi candle close M15 di area Pivot S/R.</p>
-            </div>
-        </div>
+<div class="workspace">
+  <div class="chart-area">
+    <canvas id="chartCanvas"></canvas>
+  </div>
+  <div class="sidebar">
+    <div class="card">
+      <h3>Log Deteksi Pola M15</h3>
+      <div id="logBox" class="log-list">Memuat sinyal...</div>
     </div>
+    <div class="card legend">
+      <h3>Panduan Membaca Chart</h3>
+      <div><span style="color:#f43f5e;">---</span> Garis Resistance Otomatis</div>
+      <div><span style="color:#10b981;">---</span> Garis Support Otomatis</div>
+      <div><span style="color:#38bdf8;">—</span> Garis Tren EMA 20</div>
+      <div><strong style="color:#10b981;">▲ B-ENG</strong> : Bullish Engulfing (Naik)</div>
+      <div><strong style="color:#f43f5e;">▼ S-ENG</strong> : Bearish Engulfing (Turun)</div>
+    </div>
+  </div>
+</div>
 
-    <!-- Script Grafik Utama -->
-    <script type="text/javascript" src="https://tradingview.com"></script>
-    <script>
-        new TradingView.widget({
-            "autosize": true,
-            "symbol": "OANDA:XAUUSD",
-            "interval": "15",
-            "timezone": "Asia/Jakarta",
-            "theme": "dark",
-            "style": "1",
-            "locale": "id",
-            "enable_publishing": false,
-            "hide_side_toolbar": false,
-            "allow_symbol_change": true,
-            "studies": ["MAExp@tv-basicstudies", "PivotPointsStandard@tv-basicstudies"],
-            "container_id": "main_chart"
-        });
+<script>
+const canvas = document.getElementById('chartCanvas');
+const ctx = canvas.getContext('2d');
+let candles = [], timer = null;
 
-        function hitungLot() {
-            const modal = parseFloat(document.getElementById('modal').value) || 0;
-            const risiko = parseFloat(document.getElementById('risiko').value) || 0;
-            const sl = parseFloat(document.getElementById('sl').value) || 1;
-            const uangRisiko = modal * (risiko / 100);
-            const lot = uangRisiko / (sl * 10);
-            document.getElementById('hasilLot').textContent = Math.max(0.01, lot).toFixed(2) + " Lot";
-        }
-    </script>
+function initData() {
+  candles = [];
+  let price = 3650.00;
+  for (let i = 0; i < 65; i++) {
+    const open = price;
+    const close = +(open + (Math.random() - 0.49) * 6.5).toFixed(2);
+    const high = +(Math.max(open, close) + Math.random() * 3.0).toFixed(2);
+    const low = +(Math.min(open, close) - Math.random() * 3.0).toFixed(2);
+    candles.push({ open, high, low, close });
+    price = close;
+  }
+  drawChart();
+}
+
+function drawChart() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const padL = 15, padR = 65, padT = 25, padB = 25;
+  const chartW = W - padL - padR, chartH = H - padT - padB;
+
+  ctx.fillStyle = '#0b101b';
+  ctx.fillRect(0, 0, W, H);
+
+  const visible = candles.slice(-55);
+  const maxP = Math.max(...visible.map(c => c.high)) + 2;
+  const minP = Math.min(...visible.map(c => c.low)) - 2;
+  const range = maxP - minP || 1;
+  const toY = p => padT + ((maxP - p) / range) * chartH;
+
+  // Grid & Skala Harga Kanan
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.font = '11px monospace';
+  ctx.fillStyle = '#64748b';
+  for (let i = 0; i <= 5; i++) {
+    const y = padT + (chartH / 5) * i;
+    const val = (maxP - (range / 5) * i).toFixed(2);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(val, W - padR + 6, y + 4);
+  }
+
+  // Hitung Support & Resistance dari 25 candle terakhir
+  const recent25 = visible.slice(-25);
+  const res = Math.max(...recent25.map(c => c.high));
+  const sup = Math.min(...recent25.map(c => c.low));
+
+  // Gambar Garis Resistance & Support
+  [ { val: res, col: '#f43f5e', lbl: 'RES' }, { val: sup, col: '#10b981', lbl: 'SUP' } ].forEach(sr => {
+    const y = toY(sr.val);
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = sr.col;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = sr.col;
+    ctx.fillRect(W - padR, y - 9, 62, 18);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(sr.val.toFixed(1), W - padR + 5, y + 4);
+  });
+
+  // Gambar Candlestick & Deteksi Engulfing
+  const step = chartW / visible.length;
+  const candleW = Math.max(4, step * 0.65);
+  let ema = visible[0].close;
+  const logs = [];
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.5;
+
+  visible.forEach((c, i) => {
+    const x = padL + i * step + step / 2;
+    const isUp = c.close >= c.open;
+    const col = isUp ? '#10b981' : '#ef4444';
+
+    // Sumbu (Wick)
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
+
+    // Badan Lilin (Body)
+    const top = toY(Math.max(c.open, c.close));
+    const bot = toY(Math.min(c.open, c.close));
+    ctx.fillStyle = col;
+    ctx.fillRect(x - candleW / 2, top, candleW, Math.max(2, bot - top));
+
+    // Garis EMA 20
+    ema = c.close * (2 / 21) + ema * (19 / 21);
+    if (i === 0) ctx.moveTo(x, toY(ema)); else ctx.lineTo(x, toY(ema));
+
+    // Cek Pola Engulfing
+    if (i > 0) {
+      const p = visible[i - 1];
+      if (c.close > c.open && p.close < p.open && c.close >= p.open && c.open <= p.close) {
+        ctx.fillStyle = '#10b981';
+        ctx.fillText('▲', x - 5, toY(c.low) + 14);
+        logs.unshift(`<div style="color:#10b981;">▲ Bullish Engulfing @ $${c.close.toFixed(2)}</div>`);
+      } else if (c.close < c.open && p.close > p.open && c.close <= p.open && c.open >= p.close) {
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillText('▼', x - 5, toY(c.high) - 6);
+        logs.unshift(`<div style="color:#f43f5e;">▼ Bearish Engulfing @ $${c.close.toFixed(2)}</div>`);
+      }
+    }
+  });
+  ctx.stroke();
+
+  const last = visible[visible.length - 1];
+  document.getElementById('hargaTxt').textContent = '$' + last.close.toFixed(2);
+  document.getElementById('resTxt').textContent = '$' + res.toFixed(2);
+  document.getElementById('supTxt').textContent = '$' + sup.toFixed(2);
+  document.getElementById('logBox').innerHTML = logs.length ? logs.slice(0, 10).join('') : 'Belum ada sinyal Engulfing.';
+}
+
+function toggleLive() {
+  const btn = document.getElementById('btnToggle');
+  if (timer) {
+    clearInterval(timer); timer = null;
+    btn.textContent = '▶ Jalankan Live'; btn.className = 'btn-live';
+  } else {
+    btn.textContent = '⏸ Stop Live'; btn.className = 'btn-stop';
+    timer = setInterval(() => {
+      const last = candles[candles.length - 1];
+      const open = last.close;
+      const close = +(open + (Math.random() - 0.49) * 5.5).toFixed(2);
+      const high = +(Math.max(open, close) + Math.random() * 2.5).toFixed(2);
+      const low = +(Math.min(open, close) - Math.random() * 2.5).toFixed(2);
+      candles.push({ open, high, low, close });
+      drawChart();
+    }, 1000);
+  }
+}
+
+window.addEventListener('resize', drawChart);
+initData();
+</script>
 </body>
 </html>
