@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAU/USD - Chart, Auto BOS & Kalender Ekonomi</title>
+<title>XAU/USD - Chart, Alat Gambar, BOS & Kalender Ekonomi</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -15,6 +15,7 @@
   .nav-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .nav-btns button { border: 1px solid #e0e3eb; background: #f8fafc; color: #131722; font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 6px; cursor: pointer; }
   .nav-btns button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
+  .nav-btns button.tool-on { background: #0f172a; color: #ffffff; border-color: #0f172a; }
   .chart-wrapper { flex: 1; position: relative; width: 100%; height: 100%; }
   #tv_chart { width: 100%; height: 100%; }
   #infoDrawer { position: absolute; bottom: 85px; left: 12px; right: 12px; background: rgba(255, 255, 255, 0.98); border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 11.5px; color: #1e293b; display: none; max-height: 55vh; overflow-y: auto; line-height: 1.5; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22); z-index: 30; }
@@ -37,7 +38,7 @@
   <div class="nav-btns">
     <button id="btnM5" onclick="gantiTF('5', this)">M5</button>
     <button id="btnM15" class="active" onclick="gantiTF('15', this)">M15</button>
-    <button onclick="togglePanel('pola')">Pola</button>
+    <button id="btnAlat" onclick="toggleAlatTV()">✏️ Alat</button>
     <button onclick="togglePanel('bos')">BOS</button>
     <button onclick="togglePanel('news')">News</button>
   </div>
@@ -48,7 +49,7 @@
 </div>
 
 <script>
-  let currentTF = '15', activePanel = null;
+  let currentTF = '15', activePanel = null, showTools = false;
   let hasilAnalisaBOS = { html: '<p>Sedang menghitung titik BOS terbaru...</p>', badge: 'Memindai BOS...' };
 
   function updateJam() {
@@ -61,10 +62,18 @@
     document.getElementById('tv_chart').innerHTML = '';
     const loadWidget = () => {
       new window.TradingView.widget({
-        "autosize": true, "symbol": "OANDA:XAUUSD", "interval": interval,
-        "timezone": "Asia/Jakarta", "theme": "light", "style": "1", "locale": "id",
-        "enable_publishing": false, "hide_top_toolbar": false, "hide_legend": false, "save_image": false,
-        "studies": ["PivotPointsStandard@tv-basicstudies", "MAExp@tv-basicstudies"],
+        "autosize": true,
+        "symbol": "OANDA:XAUUSD",
+        "interval": interval,
+        "timezone": "Asia/Jakarta",
+        "theme": "light",
+        "style": "1",
+        "locale": "id",
+        "enable_publishing": false,
+        "hide_top_toolbar": !showTools,
+        "hide_side_toolbar": !showTools,
+        "hide_legend": false,
+        "save_image": false,
         "container_id": "tv_chart"
       });
     };
@@ -74,6 +83,14 @@
       s.async = true; s.onload = loadWidget;
       document.head.appendChild(s);
     }
+  }
+
+  function toggleAlatTV() {
+    showTools = !showTools;
+    const btn = document.getElementById('btnAlat');
+    btn.classList.toggle('tool-on', showTools);
+    btn.textContent = showTools ? '✕ Tutup Alat' : '✏️ Alat';
+    renderChart(currentTF);
   }
 
   async function hitungBOSOtomatis(tf) {
@@ -134,14 +151,14 @@
       document.getElementById('statusBosBadge').textContent = hasilAnalisaBOS.badge;
       if (activePanel === 'bos') renderIsiDrawer('bos');
     } catch (e) {
-      document.getElementById('statusBosBadge').textContent = 'Cek Garis Pivot';
-      hasilAnalisaBOS.html = `<p>Gunakan garis horizontal <b>Pivot (P, R1, S1)</b> di chart sebagai patokan level penembusan struktur (BOS).</p>`;
+      document.getElementById('statusBosBadge').textContent = 'Chart Siap';
+      hasilAnalisaBOS.html = `<p>Gunakan tombol <b>✏️ Alat</b> di atas untuk menarik garis horizontal pada titik Swing High & Swing Low terbaru.</p>`;
     }
   }
 
   function gantiTF(tf, btn) {
     currentTF = tf;
-    document.querySelectorAll('.nav-btns button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#btnM5, #btnM15').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     tutupPanel();
     renderChart(tf);
@@ -165,8 +182,6 @@
     const drawer = document.getElementById('infoDrawer');
     if (tipe === 'bos') {
       drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Deteksi Harga & Alasan BOS (M${currentTF})</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div>${hasilAnalisaBOS.html}`;
-    } else if (tipe === 'pola') {
-      drawer.innerHTML = `<div class="drawer-header"><strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div class="bos-card bull"><b>Pullback + Bullish Engulfing:</b> Tunggu harga retrace ke garis EMA/Pivot setelah BOS Bullish, lalu entry saat muncul candle hijau menelan candle merah.</div><div class="bos-card bear"><b>Pullback + Bearish Engulfing:</b> Tunggu harga retrace ke garis EMA/Pivot setelah BOS Bearish, lalu entry saat muncul candle merah menelan candle hijau.</div>`;
     } else if (tipe === 'news') {
       drawer.innerHTML = `<div class="drawer-header"><strong style="color:#ea580c; font-size:12px;">Kalender Ekonomi USD & Emas (WIB)</strong><button class="close-btn" onclick="tutupPanel()">✕</button></div><div id="tv_calendar" style="height:300px; width:100%;"></div>`;
       const calScript = document.createElement('script');
