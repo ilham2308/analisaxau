@@ -3,34 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XAU/USD M15 Pro Terminal</title>
+    <title>XAU/USD Institutional Terminal</title>
     <script src="https://tailwindcss.com"></script>
 </head>
-<body class="bg-[#0b0e14] text-slate-200 font-sans h-screen flex flex-col overflow-hidden">
+<body class="bg-[#090c10] text-slate-200 font-sans h-screen flex flex-col overflow-hidden">
 
-    <!-- Header Terminal -->
-    <header class="bg-[#111622] border-b border-slate-800 px-4 py-2.5 flex justify-between items-center">
-        <div class="flex items-center gap-2.5">
-            <span class="bg-amber-500 text-slate-950 font-black text-xs px-2 py-1 rounded">XAU/USD</span>
-            <h1 class="text-sm md:text-base font-bold text-white">Analisa Candlestick M15</h1>
+    <!-- 1. Ticker Tape Live Atas -->
+    <div class="border-b border-slate-800 bg-[#0d1117]">
+        <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <script type="text/javascript" src="https://tradingview.com" async>
+            {
+                "symbol": "OANDA:XAUUSD",
+                "width": "100%",
+                "isTransparent": true,
+                "colorTheme": "dark",
+                "locale": "id"
+            }
+            </script>
         </div>
-        <div class="hidden sm:flex gap-3 text-[11px]">
-            <span class="text-cyan-400">● EMA 20</span>
-            <span class="text-purple-400">● EMA 50</span>
-            <span class="text-amber-400">● Auto Pivot S/R</span>
+    </div>
+
+    <!-- 2. Main Workspace (Chart Kiri + Analisa Kanan) -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 overflow-hidden">
+        
+        <!-- Grafik Utama XAU/USD M15 -->
+        <div class="lg:col-span-3 h-full border-r border-slate-800" id="main_chart"></div>
+
+        <!-- Panel Samping Kanan: Technical Meter & Kalkulator Lot -->
+        <div class="hidden lg:flex flex-col bg-[#0d1117] h-full overflow-y-auto divide-y divide-slate-800">
+            
+            <!-- Widget Meteran Analisa Teknikal Otomatis (M15) -->
+            <div class="p-2 h-80">
+                <div class="tradingview-widget-container h-full">
+                    <div class="tradingview-widget-container__widget h-full"></div>
+                    <script type="text/javascript" src="https://tradingview.com" async>
+                    {
+                        "interval": "15m",
+                        "width": "100%",
+                        "isTransparent": true,
+                        "height": "100%",
+                        "symbol": "OANDA:XAUUSD",
+                        "showIntervalTabs": true,
+                        "displayMode": "single",
+                        "locale": "id",
+                        "colorTheme": "dark"
+                    }
+                    </script>
+                </div>
+            </div>
+
+            <!-- Kalkulator Lot & Manajemen Risiko XAU/USD -->
+            <div class="p-4 space-y-3 text-xs">
+                <h2 class="font-bold text-amber-400 uppercase tracking-wider">Kalkulator Lot XAU/USD</h2>
+                <div>
+                    <label class="text-slate-400 block mb-1">Modal Akun ($)</label>
+                    <input type="number" id="modal" value="1000" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Risiko (%)</label>
+                        <input type="number" id="risiko" value="1" step="0.5" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Stop Loss (Pips)</label>
+                        <input type="number" id="sl" value="30" oninput="hitungLot()" class="w-full bg-[#161b22] border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
+                    </div>
+                </div>
+                <div class="bg-[#161b22] p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+                    <span class="text-slate-400">Rekomendasi Lot:</span>
+                    <span id="hasilLot" class="text-base font-mono font-bold text-emerald-400">0.03 Lot</span>
+                </div>
+                <p class="text-[10px] text-slate-500">Catatan: 10 pips emas = $1 per 0.01 lot. Selalu tunggu konfirmasi candle close M15 di area Pivot S/R.</p>
+            </div>
         </div>
-    </header>
+    </div>
 
-    <!-- Area Grafik Utama (Full Layar) -->
-    <main class="flex-1 w-full relative" id="tv_chart"></main>
-
-    <!-- Panduan Singkat di Bawah -->
-    <footer class="bg-[#111622] border-t border-slate-800 px-4 py-2 text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
-        <span><strong class="text-emerald-400">Beli (Buy):</strong> Pantulan Bullish Engulfing / Hammer di area Support (S1/S2).</span>
-        <span><strong class="text-rose-400">Jual (Sell):</strong> Penolakan Bearish Engulfing / Shooting Star di area Resistance (R1/R2).</span>
-    </footer>
-
-    <script src="https://tradingview.com"></script>
+    <!-- Script Grafik Utama -->
+    <script type="text/javascript" src="https://tradingview.com"></script>
     <script>
         new TradingView.widget({
             "autosize": true,
@@ -40,16 +90,21 @@
             "theme": "dark",
             "style": "1",
             "locale": "id",
-            "toolbar_bg": "#111622",
             "enable_publishing": false,
             "hide_side_toolbar": false,
             "allow_symbol_change": true,
-            "studies": [
-                "MAExp@tv-basicstudies",
-                "PivotPointsStandard@tv-basicstudies"
-            ],
-            "container_id": "tv_chart"
+            "studies": ["MAExp@tv-basicstudies", "PivotPointsStandard@tv-basicstudies"],
+            "container_id": "main_chart"
         });
+
+        function hitungLot() {
+            const modal = parseFloat(document.getElementById('modal').value) || 0;
+            const risiko = parseFloat(document.getElementById('risiko').value) || 0;
+            const sl = parseFloat(document.getElementById('sl').value) || 1;
+            const uangRisiko = modal * (risiko / 100);
+            const lot = uangRisiko / (sl * 10);
+            document.getElementById('hasilLot').textContent = Math.max(0.01, lot).toFixed(2) + " Lot";
+        }
     </script>
 </body>
 </html>
