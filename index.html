@@ -3,203 +3,145 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAU/USD M15 - Auto BOS & Alasan</title>
+<title>XAU/USD - Chart & Analisa Struktur BOS</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  header { background: #131722; border-bottom: 1px solid #2a2e39; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
-  .badge { background: #f59e0b; color: #000; padding: 3px 7px; border-radius: 4px; font-size: 11px; font-weight: 800; }
-  .btns { display: flex; gap: 6px; }
-  button { border: none; padding: 7px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
-  .btn-edit { background: #2962ff; color: #fff; }
-  .btn-live { background: #10b981; color: #fff; }
-  .btn-stop { background: #ef4444; color: #fff; }
-  #editorPanel { background: #161b26; border-bottom: 1px solid #2a2e39; padding: 12px 16px; display: none; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; }
-  #editorPanel.open { display: flex; }
-  input[type="number"] { background: #0b0e14; border: 1px solid #334155; color: #fff; padding: 6px 10px; border-radius: 5px; width: 70px; font-weight: bold; }
-  .workspace { display: flex; flex: 1; overflow: hidden; }
-  .chart-wrap { flex: 1; position: relative; }
-  canvas { display: block; width: 100%; height: 100%; }
-  .panel-alasan { width: 300px; background: #131722; border-left: 1px solid #2a2e39; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .item-alasan { background: #0b0e14; border-left: 3px solid #10b981; padding: 10px; border-radius: 6px; font-size: 11px; line-height: 1.5; }
-  .item-alasan.bear { border-left-color: #ef4444; }
-  @media (max-width: 768px) { .workspace { flex-direction: column; } .panel-alasan { width: 100%; height: 190px; border-left: none; border-top: 1px solid #2a2e39; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  
+  /* Top Bar persis seperti gambar contoh */
+  header { background: #ffffff; border-bottom: 1px solid #e0e3eb; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .left-info { display: flex; flex-direction: column; gap: 2px; }
+  .pair-row { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #131722; }
+  .clock { font-size: 11px; color: #787b86; font-weight: 600; }
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; width: fit-content; }
+  
+  /* Tombol Navigasi Kanan */
+  .nav-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav-btns button { border: 1px solid #e0e3eb; background: #f8fafc; color: #131722; font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 6px; cursor: pointer; transition: 0.15s; }
+  .nav-btns button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
+  
+  /* Area Chart & Panel Bawah */
+  #tv_chart { flex: 1; width: 100%; }
+  #infoDrawer { background: #f8fafc; border-top: 1px solid #e0e3eb; padding: 10px 14px; font-size: 11px; color: #334155; display: none; max-height: 38vh; overflow-y: auto; line-height: 1.5; }
+  #infoDrawer.show { display: block; }
+  .box-rule { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <span class="badge">XAU/USD</span>
-    <span>M15 Structure Lab</span>
+  <div class="left-info">
+    <div class="pair-row">
+      <span>XAU/USD</span>
+      <span class="clock" id="jamLive">00:00:00</span>
+    </div>
+    <div class="status-badge">⏸ Live Chart WIB</div>
   </div>
-  <div class="btns">
-    <button class="btn-edit" onclick="toggleEditor()">⚙ Parameter BOS</button>
-    <button id="btnLive" class="btn-live" onclick="toggleLive()">▶ Live Candle</button>
+  <div class="nav-btns">
+    <button id="btnM5" onclick="gantiTF('5', this)">M5</button>
+    <button id="btnM15" class="active" onclick="gantiTF('15', this)">M15</button>
+    <button onclick="togglePanel('pola', this)">Pola</button>
+    <button onclick="togglePanel('bos', this)">BOS</button>
+    <button onclick="togglePanel('news', this)">News</button>
   </div>
 </header>
 
-<!-- Panel Parameter Atas (Langsung Terhubung ke Chart Bawahnya) -->
-<div id="editorPanel">
-  <label>Periode Swing (M15): <input type="number" id="swingLen" value="6" min="3" max="20"></label>
-  <button class="btn-live" onclick="terapkanKeChart()">✓ Terapkan ke Chart Bawah</button>
-  <button style="background:#334155; color:#fff;" onclick="resetData()">Data Baru</button>
-</div>
+<div id="tv_chart"></div>
 
-<div class="workspace">
-  <div class="chart-wrap"><canvas id="chart"></canvas></div>
-  <div class="panel-alasan">
-    <strong style="font-size:12px; color:#f59e0b; text-transform:uppercase;">Alasan BOS Terdeteksi:</strong>
-    <div id="listAlasan" style="display:flex; flex-direction:column; gap:8px;"></div>
-  </div>
-</div>
+<!-- Panel Informasi Interaktif di Bawah Chart -->
+<div id="infoDrawer"></div>
 
 <script>
-const canvas = document.getElementById('chart');
-const ctx = canvas.getContext('2d');
-let candles = [], timer = null, swingLen = 6;
+  let currentTF = '15';
+  let activePanel = null;
 
-function toggleEditor() {
-  document.getElementById('editorPanel').classList.toggle('open');
-}
+  // Update Jam Real-Time WIB
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('jamLive').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+  }, 1000);
 
-function terapkanKeChart() {
-  swingLen = parseInt(document.getElementById('swingLen').value) || 6;
-  draw();
-}
+  // Muat Chart TradingView (Tema Terang seperti gambar contoh + Donchian Channel untuk batas Swing High/Low BOS)
+  function renderChart(interval) {
+    document.getElementById('tv_chart').innerHTML = '';
+    const loadTV = () => {
+      new TradingView.widget({
+        "autosize": true,
+        "symbol": "OANDA:XAUUSD",
+        "interval": interval,
+        "timezone": "Asia/Jakarta",
+        "theme": "light",
+        "style": "1",
+        "locale": "id",
+        "enable_publishing": false,
+        "hide_top_toolbar": false,
+        "hide_legend": false,
+        "save_image": false,
+        "studies": [
+          "DonchianChannels@tv-basicstudies",
+          "MAExp@tv-basicstudies"
+        ],
+        "container_id": "tv_chart"
+      });
+    };
 
-function resetData() {
-  candles = [];
-  let price = 3650.00, tren = 0.3;
-  for (let i = 0; i < 60; i++) {
-    if (i % 18 === 0) tren = (Math.random() - 0.5) * 1.6;
-    const open = price;
-    const close = +(open + tren + (Math.random() - 0.5) * 6.5).toFixed(2);
-    const high = +(Math.max(open, close) + Math.random() * 2.8).toFixed(2);
-    const low = +(Math.min(open, close) - Math.random() * 2.8).toFixed(2);
-    candles.push({ open, high, low, close });
-    price = close;
-  }
-  draw();
-}
-
-function draw() {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-
-  const W = rect.width, H = rect.height;
-  const padL = 12, padR = 60, padT = 25, padB = 25;
-  const cW = W - padL - padR, cH = H - padT - padB;
-
-  ctx.fillStyle = '#0b0e14';
-  ctx.fillRect(0, 0, W, H);
-
-  const data = candles.slice(-55);
-  const maxP = Math.max(...data.map(c => c.high)) + 2;
-  const minP = Math.min(...data.map(c => c.low)) - 2;
-  const range = maxP - minP || 1;
-  const toY = p => padT + ((maxP - p) / range) * cH;
-
-  // Grid & Harga Kanan
-  ctx.strokeStyle = '#1e293b'; ctx.fillStyle = '#64748b'; ctx.font = '11px monospace';
-  for (let i = 0; i <= 5; i++) {
-    const y = padT + (cH / 5) * i;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText((maxP - (range / 5) * i).toFixed(2), W - padR + 5, y + 4);
-  }
-
-  const step = cW / data.length;
-  const bW = Math.max(4, step * 0.65);
-
-  // Gambar Lilin
-  data.forEach((c, i) => {
-    const x = padL + i * step + step / 2;
-    const col = c.close >= c.open ? '#10b981' : '#ef4444';
-    ctx.strokeStyle = col; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-    const top = toY(Math.max(c.open, c.close)), bot = toY(Math.min(c.open, c.close));
-    ctx.fillRect(x - bW / 2, top, bW, Math.max(2, bot - top));
-  });
-
-  // Deteksi & Gambar Garis BOS Otomatis
-  let lastHigh = null, lastHighIdx = -1, highBroken = false;
-  let lastLow = null, lastLowIdx = -1, lowBroken = false;
-  const alasanList = [];
-
-  for (let i = swingLen; i < data.length; i++) {
-    // Cek Swing High & Low lokal
-    const slice = data.slice(i - swingLen, i);
-    const localMax = Math.max(...slice.map(c => c.high));
-    const localMin = Math.min(...slice.map(c => c.low));
-
-    if (lastHigh === null || localMax > lastHigh) {
-      lastHigh = localMax;
-      lastHighIdx = i - swingLen + slice.findIndex(c => c.high === localMax);
-      highBroken = false;
-    }
-    if (lastLow === null || localMin < lastLow) {
-      lastLow = localMin;
-      lastLowIdx = i - swingLen + slice.findIndex(c => c.low === localMin);
-      lowBroken = false;
-    }
-
-    // BOS Bullish
-    if (!highBroken && data[i].close > lastHigh && i > lastHighIdx + 1) {
-      highBroken = true;
-      const x1 = padL + lastHighIdx * step + step / 2;
-      const x2 = padL + i * step + step / 2;
-      const y = toY(lastHigh);
-      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-      ctx.fillStyle = '#10b981'; ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('BOS ▲', x2 - 15, y - 5);
-
-      alasanList.unshift(`<div class="item-alasan"><strong style="color:#10b981;">BOS BULLISH @ $${lastHigh.toFixed(2)}</strong><br>Alasan: Body candle M15 ditutup (close) di atas Swing High sebelumnya ($${lastHigh.toFixed(2)}). Buyer mendominasi & tren naik berlanjut.</div>`);
-    }
-
-    // BOS Bearish
-    if (!lowBroken && data[i].close < lastLow && i > lastLowIdx + 1) {
-      lowBroken = true;
-      const x1 = padL + lastLowIdx * step + step / 2;
-      const x2 = padL + i * step + step / 2;
-      const y = toY(lastLow);
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-      ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('BOS ▼', x2 - 15, y + 13);
-
-      alasanList.unshift(`<div class="item-alasan bear"><strong style="color:#ef4444;">BOS BEARISH @ $${lastLow.toFixed(2)}</strong><br>Alasan: Body candle M15 ditutup (close) di bawah Swing Low sebelumnya ($${lastLow.toFixed(2)}). Seller mendominasi & tren turun berlanjut.</div>`);
+    if (window.TradingView) {
+      loadTV();
+    } else {
+      const s = document.createElement('script');
+      s.src = 'https://s3.' + 'https://tradingview.com';
+      s.onload = loadTV;
+      document.body.appendChild(s);
     }
   }
 
-  document.getElementById('listAlasan').innerHTML = alasanList.length ? alasanList.join('') : '<div style="font-size:11px; color:#64748b;">Belum ada penembusan Swing (BOS). Klik Live Candle atau kecilkan Periode Swing.</div>';
-}
-
-function toggleLive() {
-  const btn = document.getElementById('btnLive');
-  if (timer) {
-    clearInterval(timer); timer = null;
-    btn.textContent = '▶ Live Candle'; btn.className = 'btn-live';
-  } else {
-    btn.textContent = '⏸ Stop'; btn.className = 'btn-stop';
-    timer = setInterval(() => {
-      const last = candles[candles.length - 1];
-      const open = last.close;
-      const close = +(open + (Math.random() - 0.49) * 6.0).toFixed(2);
-      const high = +(Math.max(open, close) + Math.random() * 2.5).toFixed(2);
-      const low = +(Math.min(open, close) - Math.random() * 2.5).toFixed(2);
-      candles.push({ open, high, low, close });
-      draw();
-    }, 1000);
+  function gantiTF(tf, btn) {
+    currentTF = tf;
+    document.querySelectorAll('.nav-btns button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('infoDrawer').classList.remove('show');
+    activePanel = null;
+    renderChart(tf);
   }
-}
 
-window.addEventListener('resize', draw);
-resetData();
+  function togglePanel(tipe, btn) {
+    const drawer = document.getElementById('infoDrawer');
+    if (activePanel === tipe) {
+      drawer.classList.remove('show');
+      activePanel = null;
+      return;
+    }
+    activePanel = tipe;
+
+    if (tipe === 'bos') {
+      drawer.innerHTML = `
+        <strong style="color:#2962ff; font-size:12px;">Cara Membaca BOS Otomatis dari Garis Donchian di Chart:</strong>
+        <div class="box-rule">
+          <p><strong style="color:#10b981;">1. BOS Bullish (Naik):</strong> Garis batas atas biru (Swing High 20 candle) terdorong naik dan <b>body candle M15 ditutup (close) menembus garis atas tersebut</b>. Alasan: Buyer berhasil mematahkan puncak harga sebelumnya.</p>
+          <p style="margin-top:4px;"><strong style="color:#ef4444;">2. BOS Bearish (Turun):</strong> Garis batas bawah biru (Swing Low 20 candle) terdorong turun dan <b>body candle M15 ditutup (close) menembus garis bawah tersebut</b>. Alasan: Seller berhasil mematahkan lembah harga sebelumnya.</p>
+        </div>
+      `;
+    } else if (tipe === 'pola') {
+      drawer.innerHTML = `
+        <strong style="color:#2962ff; font-size:12px;">Konfirmasi Pola Candlestick Setelah BOS:</strong>
+        <div class="box-rule">
+          <p>• <b>Pullback + Bullish Engulfing:</b> Tunggu harga turun menguji garis tengah (Basis) setelah BOS Bullish, lalu entry saat muncul candle hijau besar menelan candle merah.</p>
+          <p>• <b>Pullback + Bearish Engulfing:</b> Tunggu harga naik menguji garis tengah setelah BOS Bearish, lalu entry saat muncul candle merah besar menelan candle hijau.</p>
+        </div>
+      `;
+    } else if (tipe === 'news') {
+      drawer.innerHTML = `
+        <strong style="color:#ea580c; font-size:12px;">Jadwal Rawan Volatilitas Tinggi XAU/USD (WIB):</strong>
+        <div class="box-rule">
+          <p>• <b>14:00 – 15:30 WIB:</b> Pembukaan Sesi London (sering terjadi False Break / sweep sebelum BOS asli).</p>
+          <p>• <b>19:30 – 21:30 WIB:</b> Pembukaan Sesi New York & Rilis Data Ekonomi AS (NFP, CPI, FOMC).</p>
+        </div>
+      `;
+    }
+    drawer.classList.add('show');
+  }
+
+  renderChart('15');
 </script>
 </body>
 </html>
